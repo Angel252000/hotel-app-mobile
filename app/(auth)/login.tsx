@@ -27,7 +27,28 @@ export default function LoginScreen() {
   const [loading, setLoading] = useState(false);
 
   async function handleLogin() {
-    // BYPASS: Te dejo pasar directo sin cuenta
+    const trimmedEmail = email.trim();
+    const trimmedPassword = password.trim();
+
+    if (!trimmedEmail || !trimmedPassword) {
+      Alert.alert('Campos requeridos', 'Ingresa tu correo y contraseña.');
+      return;
+    }
+
+    if (!configured) {
+      Alert.alert('Configuración pendiente', 'Supabase no está configurado. Agrega las claves al archivo .env');
+      return;
+    }
+
+    setLoading(true);
+    const result = await signIn({ email: trimmedEmail, password: trimmedPassword });
+    setLoading(false);
+
+    if (result.error) {
+      Alert.alert('Error al iniciar sesión', result.error);
+      return;
+    }
+
     router.replace('/(tabs)/home');
   }
 

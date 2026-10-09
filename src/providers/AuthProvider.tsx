@@ -1,8 +1,9 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
-import { AuthContextValue } from '../types/auth';
+import { AuthContextValue, UserRole } from '../types/auth';
 import { isSupabaseConfigured } from '../lib/supabase';
 import {
   getCurrentSession,
+  getUserRole,
   sendPasswordReset,
   signInWithEmail,
   signOutUser,
@@ -20,7 +21,17 @@ interface AuthProviderProps {
 export function AuthProvider({ children }: AuthProviderProps) {
   const [session, setSession] = useState<Session | null>(null);
   const [user, setUser] = useState<User | null>(null);
+  const [role, setRole] = useState<UserRole | null>(null);
   const [loading, setLoading] = useState(true);
+
+  async function refreshRole(userId: string | undefined) {
+    if (!userId) {
+      setRole(null);
+      return;
+    }
+    const fetchedRole = await getUserRole(userId);
+    setRole(fetchedRole);
+  }
 
   useEffect(() => {
     let mounted = true;
@@ -34,6 +45,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
       setSession(currentSession);
       setUser(currentSession?.user ?? null);
+      await refreshRole(currentSession?.user?.id);
       setLoading(false);
     }
 
@@ -41,9 +53,10 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
     const {
       data: { subscription },
-    } = subscribeToAuthChanges((_event, nextSession) => {
+    } = subscribeToAuthChanges(async (_event, nextSession) => {
       setSession(nextSession);
       setUser(nextSession?.user ?? null);
+      await refreshRole(nextSession?.user?.id);
       setLoading(false);
     });
 
@@ -57,6 +70,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     () => ({
       session,
       user,
+      role,
       loading,
       configured: isSupabaseConfigured,
       signIn: signInWithEmail,
@@ -64,7 +78,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       signOut: signOutUser,
       resetPassword: sendPasswordReset,
     }),
-    [loading, session, user],
+    [loading, role, session, user],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

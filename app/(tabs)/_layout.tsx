@@ -15,10 +15,9 @@ export default function TabsLayout() {
     );
   }
 
-  // BLOQUEADO TEMPORALMENTE PARA DESARROLLO SIN LOGIN
-  // if (!session) {
-  //   return <Redirect href="/(auth)/login" />;
-  // }
+  if (!session) {
+    return <Redirect href="/(auth)/login" />;
+  }
 
   return (
     <Tabs

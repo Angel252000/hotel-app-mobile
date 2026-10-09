@@ -1,9 +1,9 @@
 import { AuthChangeEvent, Session } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
-import { AuthActionResult, SignInPayload, SignUpPayload } from '../types/auth';
+import { AuthActionResult, SignInPayload, SignUpPayload, UserRole } from '../types/auth';
 
 const missingConfigMessage =
-  'Supabase is not configured yet. Add EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY to your .env file.';
+  'Supabase is not configured yet. Add EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY (or _PUBLISHABLE_KEY) to your .env file.';
 
 function getClient() {
   if (!supabase) {
@@ -84,6 +84,26 @@ export async function getCurrentSession(): Promise<Session | null> {
   } = await client.auth.getSession();
 
   return session;
+}
+
+export async function getUserRole(userId: string): Promise<UserRole | null> {
+  const client = getClient();
+
+  if (!client) {
+    return null;
+  }
+
+  const { data, error } = await client
+    .from('profiles')
+    .select('role')
+    .eq('id', userId)
+    .single();
+
+  if (error || !data) {
+    return null;
+  }
+
+  return (data.role as UserRole) ?? 'user';
 }
 
 export function subscribeToAuthChanges(

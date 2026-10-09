@@ -14,9 +14,12 @@ export interface AuthActionResult {
   requiresEmailConfirmation?: boolean;
 }
 
+export type UserRole = 'user' | 'admin' | 'staff';
+
 export interface AuthContextValue {
   session: Session | null;
   user: User | null;
+  role: UserRole | null;
   loading: boolean;
   configured: boolean;
   signIn: (payload: SignInPayload) => Promise<AuthActionResult>;
